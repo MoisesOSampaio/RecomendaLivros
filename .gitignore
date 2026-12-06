@@ -1,0 +1,6 @@
+*.db
+venv
+.env.example
+*.json
+__pycache__
+.pytest_cache
