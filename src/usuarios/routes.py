@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 import os
 from typing import Annotated
-from src.usuarios.auth import verify_password, create_access_token, EXPIRE_TIME, hash_password
+from src.usuarios.auth import verify_password, create_access_token, EXPIRE_TIME, hash_password, get_current_user
 from datetime import timedelta
 router_usuarios = APIRouter()
 
@@ -30,14 +30,14 @@ def criarUsuario(user: UsuarioDTO, db : Annotated[Session, Depends(get_db)]):
     print(usuario_existente)
     if usuario_existente is not None:
         raise HTTPException(status_code=400, detail="Usuário já existe.")
-    novo_usuario = Usuarios(usuario=user.usuario, email=user.email, senha=hash_password(user.senha))
+    novo_usuario = Usuarios(nome=user.nome, email=user.email, senha=hash_password(user.senha))
     db.add(novo_usuario)
     db.commit()
     db.refresh(novo_usuario)
     return novo_usuario
 
 @router_usuarios.get("/usuarios/{usuario_id}", response_model=UsuarioResponseDTO, status_code=200, tags=["Usuarios"])
-def obterUsuario(usuario_id : int, db : Annotated[Session, Depends(get_db)]):
+def obterUsuario(usuario_id : int, db : Annotated[Session, Depends(get_db)],currentUser : Annotated[Usuarios, Depends(get_current_user)]):
     usuario = db.execute(select(Usuarios).where(Usuarios.id == usuario_id)).scalar_one_or_none()
 
     if usuario is None:
@@ -45,7 +45,9 @@ def obterUsuario(usuario_id : int, db : Annotated[Session, Depends(get_db)]):
     return usuario
 
 @router_usuarios.delete("/usuarios/{usuario_id}", response_model=UsuarioResponseDTO, status_code=200, tags=["Usuarios"])
-def deletarUsuario(usuario_id : int, db : Annotated[Session, Depends(get_db)]):
+def deletarUsuario(usuario_id : int, db : Annotated[Session, Depends(get_db)], currentUser : Annotated[Usuarios, Depends(get_current_user)]):
+    if currentUser.id != usuario_id:
+        raise HTTPException(status_code=403, detail=f"Você não tem permissão para deletar este usuário.{usuario_id} != {currentUser.id}")
     usuario = db.execute(select(Usuarios).where(Usuarios.id == usuario_id)).scalar_one_or_none()
 
     if usuario is None:
@@ -55,12 +57,14 @@ def deletarUsuario(usuario_id : int, db : Annotated[Session, Depends(get_db)]):
     return usuario
 
 @router_usuarios.put("/usuarios/{usuario_id}", response_model=UsuarioResponseDTO, status_code=200, tags=["Usuarios"])
-def putUsuario(usuario_id : int,user : UsuarioDTO, db : Annotated[Session, Depends(get_db)]):
+def putUsuario(usuario_id : int,user : UsuarioDTO, db : Annotated[Session, Depends(get_db)], currentUser : Annotated[Usuarios, Depends(get_current_user)]):
+    if currentUser.id != usuario_id:
+        raise HTTPException(status_code=403, detail="Você não tem permissão para atualizar este usuário.")
     usuario = db.execute(select(Usuarios).where(Usuarios.id == usuario_id)).scalar_one_or_none()
 
     if usuario is None:
         raise HTTPException(status_code=404, detail="Usuário não encontrado.")
-    usuario.usuario = user.usuario
+    usuario.nome = user.nome
     usuario.email = user.email
     usuario.senha = user.senha
     db.commit()
@@ -68,7 +72,9 @@ def putUsuario(usuario_id : int,user : UsuarioDTO, db : Annotated[Session, Depen
     return usuario
 
 @router_usuarios.patch("/usuarios/{usuario_id}", response_model=UsuarioResponseDTO, status_code=200, tags=["Usuarios"])
-def patchUsuario(usuario_id : int,user : UsuarioDTOPatch, db : Annotated[Session, Depends(get_db)]):
+def patchUsuario(usuario_id : int,user : UsuarioDTOPatch, db : Annotated[Session, Depends(get_db)],currentUser : Annotated[Usuarios, Depends(get_current_user)]):
+    if currentUser.id != usuario_id:
+        raise HTTPException(status_code=403, detail="Você não tem permissão para atualizar este usuário.")
     usuario = db.execute(select(Usuarios).where(Usuarios.id == usuario_id)).scalar_one_or_none()
 
     if usuario is None:

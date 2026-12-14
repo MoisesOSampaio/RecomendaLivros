@@ -7,12 +7,12 @@ class TokenDTO(BaseModel):
 
 class UsuarioDTO(BaseModel):
     email: EmailStr
-    usuario: str
+    nome: str
     senha: str = Field(min_length=8)
 
 class UsuarioDTOPatch(BaseModel):
     email: str | None = None
-    usuario: str | None = None
+    nome: str | None = None
     senha: str | None = Field(default=None,min_length=8)
 
 class UsuarioResponseDTO(UsuarioDTO):

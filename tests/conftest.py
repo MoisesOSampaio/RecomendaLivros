@@ -14,6 +14,7 @@ from src.utils.utils import get_http
 from fastapi.testclient import TestClient
 import httpx
 from src.usuarios.model import Usuarios
+from src.usuarios.auth import get_current_user
 # SQLITE use StaticPool e conect_args={"check_same_thread": False} 
 @pytest.fixture(scope="session")
 def test_engine():
@@ -47,8 +48,7 @@ def setup_database(test_engine):
 @pytest.fixture
 def db_session(
     test_engine,
-    setup_database,
-    scope="session"
+    setup_database
 ):
     conn = test_engine.connect()
     trans = conn.begin()
@@ -194,9 +194,10 @@ def handler_erro(request: httpx.Request) -> httpx.Response:
 
 #{'kind': 'books#volumes', 'totalItems': 0}
 @pytest.fixture
-def client(db_session):
+def client(db_session,gerarUsuario):
     app.dependency_overrides[get_db] = lambda: db_session
     app.dependency_overrides[get_http] = lambda: httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    app.dependency_overrides[get_current_user] = lambda:gerarUsuario
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
@@ -211,7 +212,7 @@ def client_erro(db_session):
 
 @pytest.fixture()
 def gerarUsuario(db_session):
-    usuario = Usuarios(usuario="moises", email="moises@gmail.com", senha="senha123")
+    usuario = Usuarios(nome="moises", email="moises@gmail.com", senha="senha123")
     db_session.add(usuario)
     db_session.commit() 
     db_session.refresh(usuario)
