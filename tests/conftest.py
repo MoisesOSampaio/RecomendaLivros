@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 import httpx
 from src.usuarios.model import Usuarios
 from src.usuarios.auth import get_current_user
+from src.recomenda.model import Recomendacao
 # SQLITE use StaticPool e conect_args={"check_same_thread": False} 
 @pytest.fixture(scope="session")
 def test_engine():
@@ -218,6 +219,13 @@ def gerarUsuario(db_session):
     db_session.refresh(usuario)
     return usuario
 
+@pytest.fixture()
+def gerarRecomendacao(db_session, gerarUsuario):
+    recomendacao = Recomendacao(livro_id="q82uCgAAQBAJ", user_id=gerarUsuario.id)
+    db_session.add(recomendacao)
+    db_session.commit()
+    db_session.refresh(recomendacao)
+    return recomendacao
 
     
 #DSQLALCHEMY_DATABASE_URL = "sqlite:///./recomend_book_test.db"

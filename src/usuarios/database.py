@@ -18,5 +18,5 @@ class Base(DeclarativeBase):
 def get_db():
     with SessionLocal() as db:
         yield db
-# from src.usuarios.model import Usuarios
+# from src.recomenda.model import Recomendacao
 # Base.metadata.create_all(bind=engine)
