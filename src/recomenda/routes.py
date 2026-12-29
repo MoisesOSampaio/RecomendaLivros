@@ -11,6 +11,12 @@ router_recomendacao = APIRouter()
     
 @router_recomendacao.post("/gostar/livro/{livro_id}", status_code=201, tags=["Recomendações"], response_model=Recomendação)
 def marcarComoGostei(livro_id:str, db : Annotated[Session, Depends(get_db)],currentUser : Annotated[Usuarios, Depends(get_current_user)]):
+
+
+    recomendacao_existente = db.execute(select(Recomendacao).where(Recomendacao.user_id == currentUser.id, Recomendacao.livro_id == livro_id)).scalar_one_or_none()
+    print(recomendacao_existente)
+    if recomendacao_existente:
+        raise HTTPException(status_code=400, detail="Livro já marcado como gostei")
     recomendacao = Recomendacao(user_id=currentUser.id, livro_id=livro_id)
     db.add(recomendacao)
     db.commit()
@@ -20,6 +26,7 @@ def marcarComoGostei(livro_id:str, db : Annotated[Session, Depends(get_db)],curr
 @router_recomendacao.delete("/gostar/livro/{id_recomendacao}", status_code=200, tags=["Recomendações"], response_model=Recomendação)
 def desmarcarComoGostei(id_recomendacao: int, db : Annotated[Session, Depends(get_db)],currentUser : Annotated[Usuarios, Depends(get_current_user)]):
     recomendacao = db.execute(select(Recomendacao).where(Recomendacao.id == id_recomendacao)).scalar_one_or_none()
+
     if not recomendacao:
         raise HTTPException(status_code=404, detail="Recomendação não encontrada")
     db.delete(recomendacao)
